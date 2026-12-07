@@ -12,7 +12,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0d16" />
   <title>维尼熊圣诞树</title>
-  <meta name="description" content="在维尼熊、罗小黑、坂田银时和丑萌奶龙之间切换。轻点挂饰的肚子，长按就能拖动。" />
+  <meta name="description" content="在维尼熊、罗小黑、坂田银时和奶龙之间切换。轻点挂饰的肚子，长按就能拖动。" />
   <link rel="icon" href="./assets/pooh.webp" type="image/webp" />
   <script src="./vendor/three.min.js"></script>
   <script src="./vendor/confetti.browser.min.js"></script>
@@ -1507,7 +1507,7 @@
       <button class="character-choice" type="button" data-character="pooh" aria-pressed="true" disabled>维尼熊</button>
       <button class="character-choice" type="button" data-character="hei" aria-pressed="false" disabled>罗小黑</button>
       <button class="character-choice" type="button" data-character="gintoki" aria-pressed="false" disabled>坂田银时</button>
-      <button class="character-choice" type="button" data-character="nailong" aria-pressed="false" disabled>丑萌奶龙</button>
+      <button class="character-choice" type="button" data-character="nailong" data-asset-version="2" aria-pressed="false" disabled>奶龙</button>
     </div>
     <p id="characterFeedback" role="status" hidden></p>
   </div>
@@ -2131,13 +2131,13 @@
         let active = buttons[0];
         let revision = 0;
 
-        function loadAtlas(key) {
+        function loadAtlas(key, assetQuery) {
           if (!atlases.has(key)) {
             const loading = new Promise((resolve, reject) => {
               const image = new Image();
               image.onload = () => resolve(image);
               image.onerror = reject;
-              image.src = `./assets/${key}-atlas.webp`;
+              image.src = `./assets/${key}-atlas.webp${assetQuery}`;
             });
             atlases.set(key, loading);
             loading.catch(() => atlases.delete(key));
@@ -2156,15 +2156,16 @@
             }
 
             const key = button.dataset.character;
+            const assetQuery = button.dataset.assetVersion ? `?v=${button.dataset.assetVersion}` : '';
             picker.setAttribute('aria-busy', 'true');
             try {
-              const image = await loadAtlas(key);
+              const image = await loadAtlas(key, assetQuery);
               if (request !== revision) return;
               paintTexture(mochiAtlasTex, image);
               active.setAttribute('aria-pressed', 'false');
               active = button;
               active.setAttribute('aria-pressed', 'true');
-              icon.src = `./assets/${key}.webp`;
+              icon.src = `./assets/${key}.webp${assetQuery}`;
               document.title = active.textContent.trim() + '圣诞树';
               pulseAura();
             } catch {
