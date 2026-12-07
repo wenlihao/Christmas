@@ -1508,13 +1508,13 @@
 
   <div id="holidayGreeting">
     <h1>圣诞快乐</h1>
-    <p>轻点挂饰的肚子 · 长按拖动</p>
+    <p id="ornamentHint">轻点挂饰的肚子 · 长按拖动</p>
     <div id="characterPicker" role="group" aria-label="切换挂饰角色">
       <button class="character-choice" type="button" data-character="pooh" aria-pressed="true" disabled>维尼熊</button>
       <button class="character-choice" type="button" data-character="hei" aria-pressed="false" disabled>罗小黑</button>
       <button class="character-choice" type="button" data-character="gintoki" aria-pressed="false" disabled>坂田银时</button>
       <button class="character-choice" type="button" data-character="frog" aria-pressed="false" disabled>奶蛙</button>
-      <button class="character-choice" type="button" data-character="xiaoshuai" aria-pressed="false" disabled>小帅</button>
+      <button class="character-choice" type="button" data-character="xiaoshuai" data-asset-version="2" data-photo-count="4" aria-pressed="false" disabled>小帅</button>
     </div>
     <p id="characterFeedback" role="status" hidden></p>
   </div>
@@ -2128,23 +2128,25 @@
 
       const mochiAtlasTex = ornamentTexture('poohTurntable', false);
       const hoodTex = ornamentTexture('sp-hood', true);
+      let ornamentPhotoCount = 0;
 
       function enableCharacterPicker(defaultAtlas) {
         const picker = document.getElementById('characterPicker');
         const buttons = [...picker.querySelectorAll('button[data-character]')];
         const feedback = document.getElementById('characterFeedback');
         const icon = document.getElementById('characterIcon');
+        const hint = document.getElementById('ornamentHint');
         const atlases = new Map([['pooh', Promise.resolve(defaultAtlas)]]);
         let active = buttons[0];
         let revision = 0;
 
-        function loadAtlas(key) {
+        function loadAtlas(key, assetQuery) {
           if (!atlases.has(key)) {
             const loading = new Promise((resolve, reject) => {
               const image = new Image();
               image.onload = () => resolve(image);
               image.onerror = reject;
-              image.src = `./assets/${key}-atlas.webp`;
+              image.src = `./assets/${key}-atlas.webp${assetQuery}`;
             });
             atlases.set(key, loading);
             loading.catch(() => atlases.delete(key));
@@ -2163,15 +2165,18 @@
             }
 
             const key = button.dataset.character;
+            const assetQuery = button.dataset.assetVersion ? `?v=${button.dataset.assetVersion}` : '';
             picker.setAttribute('aria-busy', 'true');
             try {
-              const image = await loadAtlas(key);
+              const image = await loadAtlas(key, assetQuery);
               if (request !== revision) return;
               paintTexture(mochiAtlasTex, image);
+              ornamentPhotoCount = Number(button.dataset.photoCount || 0);
+              hint.textContent = ornamentPhotoCount ? '轻点照片 · 长按拖动' : '轻点挂饰的肚子 · 长按拖动';
               active.setAttribute('aria-pressed', 'false');
               active = button;
               active.setAttribute('aria-pressed', 'true');
-              icon.src = `./assets/${key}.webp`;
+              icon.src = `./assets/${key}.webp${assetQuery}`;
               document.title = active.textContent.trim() + '圣诞树';
               pulseAura();
             } catch {
@@ -5298,7 +5303,7 @@
           const facing = outwardYaw + state.yaw + m.spinAngle - worldBillboardYaw;
           const wrapped = Math.atan2(Math.sin(facing), Math.cos(facing));
           const u = m.rig.shaderMat.uniforms;
-          u.uAngleIdx.value = 8.0 - wrapped * 8.0 / Math.PI;
+          u.uAngleIdx.value = ornamentPhotoCount ? i % ornamentPhotoCount : 8.0 - wrapped * 8.0 / Math.PI;
           u.uSquish.value = m.squish + Math.sin(elapsed * 2.2 + m.wavePhase) * 0.035;
           u.uSwayPhase.value = elapsed * wiggleFreq + m.wavePhase;
           u.uWiggleAmp.value = 0.014 + state.wiggleTempo * 0.022 + Math.abs(m.velZ) * 0.008;
